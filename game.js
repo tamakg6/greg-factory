@@ -156,7 +156,13 @@ function render(euRate){
          <button ${S.tier<4||!canPay(fc)?"disabled":""} onclick="buildFusion()">核融合炉を建設する</button>`;
   document.getElementById("log").innerHTML = S.log.map(x=>`<li>${x}</li>`).join("");
 }
-document.querySelectorAll("[data-mine]").forEach(b=>b.addEventListener("click",()=>{ S.res[b.dataset.mine]++; render(); }));
+document.querySelectorAll("[data-mine]").forEach(b=>{
+  b.addEventListener("click",()=>{ S.res[b.dataset.mine]++; render(); });
+  // スマホ・iPad向け: 長押しで連続で掘れる（0.15秒ごと）
+  let hold = null;
+  b.addEventListener("pointerdown",()=>{ hold = setInterval(()=>{ S.res[b.dataset.mine]++; render(); }, 150); });
+  ["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev,()=>{ clearInterval(hold); }));
+});
 document.getElementById("saveBtn").addEventListener("click",()=>{ save(); log("セーブしたよ"); render(); });
 document.getElementById("resetBtn").addEventListener("click",()=>{ if(confirm("最初からやり直す？")){ S = fresh(); save(); render(); } });
 window.buy = buy; window.buildFusion = buildFusion;
