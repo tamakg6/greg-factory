@@ -1,0 +1,29 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, "Hiragino Sans", sans-serif; background: #101418; color: #e8eef2; }
+header { padding: 20px 16px 8px; max-width: 1100px; margin: 0 auto; }
+h1 { margin: 0 0 6px; font-size: 28px; }
+.sub { color: #a9b7c0; margin: 0 0 14px; line-height: 1.6; }
+.topbar { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; background: #1a222a; border: 1px solid #2b3946; border-radius: 12px; padding: 10px 14px; }
+main { max-width: 1100px; margin: 0 auto; padding: 8px 16px 24px; display: grid; gap: 16px; }
+.panel { background: #161e26; border: 1px solid #2b3946; border-radius: 14px; padding: 16px; }
+.panel h2 { margin: 0 0 10px; font-size: 20px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.res { background: #1e2933; border-radius: 10px; padding: 8px 10px; }
+.res b { display: block; font-size: 18px; }
+.res span { color: #a9b7c0; font-size: 13px; }
+.hint { color: #a9b7c0; line-height: 1.6; }
+button { background: #2f81f7; color: #fff; border: 0; border-radius: 8px; padding: 8px 12px; cursor: pointer; font-size: 14px; }
+button:disabled { background: #3a4753; color: #8b98a3; cursor: not-allowed; }
+button:hover:not(:disabled) { filter: brightness(1.12); }
+.manual { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.manual button { background: #37434f; }
+.machine { display: flex; justify-content: space-between; gap: 12px; align-items: center; background: #1e2933; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+.machine p { margin: 4px 0 0; color: #a9b7c0; font-size: 13px; line-height: 1.5; }
+.machine .count { font-size: 20px; font-weight: 700; }
+.locked { opacity: .55; }
+.tier { padding: 8px 10px; border-radius: 8px; background: #1e2933; margin-bottom: 6px; }
+.tier.done { outline: 1px solid #3fb950; }
+.tier.current { outline: 1px solid #2f81f7; }
+#log { margin: 0; padding-left: 18px; color: #c7d2da; line-height: 1.7; max-height: 180px; overflow: auto; }
+footer { max-width: 1100px; margin: 0 auto; padding: 0 16px 28px; color: #7d8b96; font-size: 13px; }
+.win { background: #14301c; border: 1px solid #3fb950; border-radius: 10px; padding: 12px; line-height: 1.7; }

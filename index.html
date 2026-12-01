@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Greg Factory — 核融合炉を目指す自動化ゲーム</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>⚙️ Greg Factory</h1>
+  <p class="sub">掘って、加工して、回路を作って、時代を上げて、最後に核融合炉を回すブラウザ自動化ゲーム</p>
+  <div class="topbar">
+    <div>時代: <strong id="tierName">蒸気時代</strong></div>
+    <div>電力: <strong id="eu">0</strong> EU / <span id="euRate">+0</span> EU/s</div>
+    <div>目標: <strong id="goalText">鉄インゴットを 10 個作る</strong></div>
+    <button id="saveBtn">セーブ</button>
+    <button id="resetBtn">リセット</button>
+  </div>
+</header>
+
+<main>
+  <section class="panel">
+    <h2>資源</h2>
+    <div id="resources" class="grid"></div>
+    <p class="hint">最初は手で掘っていい。でも本番は機械を置いて自動化することだよ。</p>
+    <div class="manual">
+      <button data-mine="ironOre">鉄鉱石を掘る</button>
+      <button data-mine="copperOre">銅鉱石を掘る</button>
+      <button data-mine="coal">石炭を掘る</button>
+      <button data-mine="sand">砂を掘る</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>機械（自動化）</h2>
+    <p class="hint">機械は毎秒、材料を消費して自動で生産するよ。材料が足りない機械は止まるよ。ボトルネックを探して増やすのが Greg の楽しさだよ。</p>
+    <div id="machines"></div>
+  </section>
+
+  <section class="panel">
+    <h2>時代と核融合炉</h2>
+    <div id="tiers"></div>
+    <hr>
+    <div id="fusion"></div>
+  </section>
+
+  <section class="panel">
+    <h2>ログ</h2>
+    <ul id="log"></ul>
+  </section>
+</main>
+
+<footer>Greg Factory — index.html / style.css / game.js の3ファイル構成。GitHub Pages でそのまま公開できます。</footer>
+<script src="game.js"></script>
+</body>
+</html>
