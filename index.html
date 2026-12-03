@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Greg Factory — ベルトでつなぐ自動化ゲーム</title>
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <header>
@@ -14,6 +14,9 @@
     <div>時代: <strong id="tierName">蒸気時代</strong></div>
     <div>目標: <strong id="goalText"></strong></div>
     <button id="rotateBtn">向き: <span id="dirLabel">→</span>（回転）</button>
+    <button id="sampleBtn">お手本ラインを置く</button>
+    <button id="pauseBtn">⏸ 一時停止</button>
+    <button id="speedBtn">速度: ×1</button>
     <button id="saveBtn">セーブ</button>
     <button id="resetBtn">最初から</button>
   </div>
@@ -22,7 +25,7 @@
 <main>
   <section class="panel">
     <h2>道具と機械</h2>
-    <p class="hint">道具を選んでからマップをタップして置くよ。ベルトや機械は、置くときの「向き」の方向に素材を流すよ。置いたベルトをもう一度タップすると回転するよ。</p>
+    <p class="hint">道具を選んでからマップをタップして置くよ。ベルトはマップをなぞるだけで引けて、なぞった方向に自動で向くよ。機械は置くときの「向き」の方向に素材を吐き出すよ。置いた物を同じ道具でもう一度タップすると回転するよ。</p>
     <div id="palette" class="palette"></div>
   </section>
 
@@ -53,6 +56,6 @@
 </main>
 
 <footer>Greg Factory v2 — index.html / style.css / game.js の3ファイル構成。GitHub Pages でそのまま公開できます。</footer>
-<script src="game.js?v=3"></script>
+<script src="game.js?v=4"></script>
 </body>
 </html>

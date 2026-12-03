@@ -1,6 +1,6 @@
-// Greg Factory v2 — マップに機械を置き、ベルトでつないで素材を流す自動化ゲーム
-// 採掘機 -> ベルト -> 加工機械 -> ベルト -> 次の機械 / ハブ、というラインを自分で組む。
-// 機械は材料がそろうと自動で加工し、向きの方向へ吐き出す。ハブへの納品で時代が上がる。
+// Greg Factory v3 — マップに機械を置き、ベルトでつないで素材を流す自動化ゲーム
+// v3の改善: 画面を毎回作り直さない（タップが消えない）、ベルトはなぞって引けて
+// なぞった方向に自動で向く、一時停止と倍速、お手本ラインのボタン。
 
 const W = 12, H = 8;
 const DIRS = [ [1,0,"→"], [0,1,"↓"], [-1,0,"←"], [0,-1,"↑"] ];
@@ -20,7 +20,6 @@ const ITEMS = {
   plasma:{name:"ヘリウムプラズマ",label:"炎",color:"#ffb37e"},
 };
 
-// 地面の資源。採掘機はこの上に置くと、その資源を掘る（水はポンプになる）
 const PATCHES = {
   "1,6":"ironOre","2,6":"ironOre","1,7":"ironOre","2,7":"ironOre","0,6":"ironOre",
   "4,6":"copperOre","4,7":"copperOre","5,7":"copperOre",
@@ -30,7 +29,6 @@ const PATCHES = {
 };
 const HUB = { x:6, y:0 };
 
-// 機械の定義。recipes は「そろったら加工する」組み合わせ。time はステップ数（1ステップ=0.45秒）
 const MACHINES = {
   belt:      { name:"ベルト", mark:"", unlock:0, desc:"向きの方向へ素材を運ぶ" },
   miner:     { name:"採掘機", mark:"掘", unlock:0, desc:"鉱石・砂・水の地面から資源を掘って向きの方向へ出す" },
@@ -71,7 +69,7 @@ const TIERS = [
 
 let S = fresh();
 function fresh(){
-  return { cells:{}, delivered:{}, tier:0, won:false, log:["工場を始めよう。まず鉄鉱石の地面に採掘機を置いて、ベルトで製錬炉までつなごう。"], step:0 };
+  return { cells:{}, delivered:{}, tier:0, won:false, log:["工場を始めよう。「お手本ラインを置く」を押すと鉄のラインが流れるよ。自分でやるなら鉄鉱石の地面に採掘機を置いてね。"], step:0 };
 }
 const key = (x,y)=>x+","+y;
 function cellAt(x,y){ return S.cells[key(x,y)] || null; }
@@ -81,31 +79,52 @@ function log(m){ S.log.unshift(m); S.log = S.log.slice(0,30); }
 function save(){ localStorage.setItem("greg-factory-v2", JSON.stringify(S)); }
 function load(){ try{ const d = JSON.parse(localStorage.getItem("greg-factory-v2")); if(d && d.cells) S = d; }catch(e){} }
 
-let tool = "miner", dir = 0;
+let tool = "miner", dir = 0, paused = false, speed = 1;
+let painting = false, lastPaint = null;
 
-// 置く・回す・消す
-function tap(x,y){
-  if(isHub(x,y)) return;
+// ---- 配置 ----
+function placeAt(x,y,dirOverride){
+  if(!inBoard(x,y) || isHub(x,y)) return;
   const c = cellAt(x,y);
-  if(tool==="erase"){ delete S.cells[key(x,y)]; renderAll(); return; }
-  if(tool==="rotate"){ if(c){ c.dir = (c.dir+1)%4; } renderAll(); return; }
+  if(tool==="erase"){ if(c){ delete S.cells[key(x,y)]; } renderBoard(true); return; }
+  if(tool==="rotate"){ if(c){ c.dir = (c.dir+1)%4; renderBoard(true); } return; }
   const def = MACHINES[tool];
   if(def.unlock > S.tier){ log(`🔒 ${def.name} は ${TIERS[def.unlock].name} で解放されるよ`); renderLog(); return; }
-  if(c && c.type===tool){ c.dir = (c.dir+1)%4; renderAll(); return; } // 同じ物を再タップで回転
+  if(c && c.type===tool){ c.dir = (c.dir+1)%4; renderBoard(true); return; }
   if(c) return;
   if(tool==="miner" && !PATCHES[key(x,y)]){ log("採掘機は鉱石・砂・水の地面の上に置いてね"); renderLog(); return; }
-  S.cells[key(x,y)] = { type:tool, dir, inn:{}, out:{}, item:null, timer:0, current:null, born:0 };
-  renderAll();
+  S.cells[key(x,y)] = { type:tool, dir:(dirOverride!==undefined?dirOverride:dir), inn:{}, out:{}, item:null, timer:0, current:null, born:0 };
+  renderBoard(true);
+}
+function tap(x,y){ placeAt(x,y); } // 互換用
+
+function dirFromDelta(dx,dy){
+  if(Math.abs(dx) >= Math.abs(dy)) return dx >= 0 ? 0 : 2;
+  return dy >= 0 ? 1 : 3;
+}
+function paintTo(x,y){
+  if(!painting || !lastPaint) return;
+  if(x===lastPaint.x && y===lastPaint.y) return;
+  const d = dirFromDelta(x-lastPaint.x, y-lastPaint.y);
+  // 直前のベルトを、新しいマスの方向へ向ける
+  const prev = cellAt(lastPaint.x, lastPaint.y);
+  if(prev && prev.type==="belt") prev.dir = d;
+  if(tool==="belt"){
+    const c = cellAt(x,y);
+    if(!c && !isHub(x,y)) S.cells[key(x,y)] = { type:"belt", dir:d, inn:{}, out:{}, item:null, timer:0, current:null, born:0 };
+    else if(c && c.type==="belt") c.dir = d;
+  } else if(tool==="erase"){ delete S.cells[key(x,y)]; }
+  lastPaint = {x,y};
+  renderBoard(true);
 }
 
-// そのセルがアイテムを受け取れるか
-function canAccept(x,y,item,fromStep){
+// ---- シミュレーション ----
+function canAccept(x,y,item){
   if(!inBoard(x,y)) return false;
   if(isHub(x,y)) return true;
   const c = cellAt(x,y); if(!c) return false;
   if(c.type==="belt") return !c.item;
   const def = MACHINES[c.type]; if(!def.recipes) return false;
-  // どれかのレシピで必要で、ためすぎていないものだけ受ける
   return def.recipes.some(r => (r.inn[item]||0) > (c.inn[item]||0));
 }
 function accept(x,y,item){
@@ -115,16 +134,14 @@ function accept(x,y,item){
 }
 function frontOf(c,x,y){ const d = DIRS[c.dir]; return [x+d[0], y+d[1]]; }
 
-function step(){
+function stepOnce(){
   S.step++;
-  // 1) ベルトの移動（動いたアイテムは born で二重移動を防ぐ）
   for(let y=0;y<H;y++) for(let x=0;x<W;x++){
     const c = cellAt(x,y);
     if(!c || c.type!=="belt" || !c.item || c.born===S.step) continue;
     const [nx,ny] = frontOf(c,x,y);
     if(canAccept(nx,ny,c.item)){ const it=c.item; c.item=null; accept(nx,ny,it); const n=cellAt(nx,ny); if(n&&n.type==="belt") n.born=S.step; }
   }
-  // 2) 機械の処理と吐き出し
   for(let y=0;y<H;y++) for(let x=0;x<W;x++){
     const c = cellAt(x,y); if(!c) continue;
     if(c.type==="miner"){
@@ -138,7 +155,6 @@ function step(){
         if(r){ for(const k in r.inn) c.inn[k]-=r.inn[k]; c.current=r; c.timer=r.time; }
       }
     }
-    // 吐き出し（ベルト以外）
     if(c.type!=="belt"){
       const outItem = Object.keys(c.out).find(k=>c.out[k]>0);
       if(outItem){
@@ -147,39 +163,77 @@ function step(){
       }
     }
   }
-  // 3) 時代判定
   const t = TIERS[S.tier];
   if(t && Object.entries(t.goal).every(([k,v])=>(S.delivered[k]||0)>=v)){
     if(S.tier < TIERS.length-1){ S.tier++; log(`🎉 ${TIERS[S.tier].name} に進んだよ！ 新しい機械が解放されたよ`); renderPalette(); }
     else if(!S.won){ S.won = true; log("🏆 全クリ！ 核融合炉のプラズマがハブに届いたよ。おめでとう！"); }
   }
-  renderBoard(); renderStatus();
+}
+function tick(){ if(paused) return; for(let i=0;i<speed;i++) stepOnce(); renderBoard(false); renderStatus(); }
+
+// ---- お手本ライン ----
+function setCell(x,y,type,d){ S.cells[key(x,y)] = { type, dir:d, inn:{}, out:{}, item:null, timer:0, current:null, born:0 }; }
+function buildSample(){
+  // 鉄鉱石(1,6) -> ベルト -> 製錬炉(3,6) -> ベルトを右へ -> 上へ曲がってハブ(6,0)へ
+  setCell(1,6,"miner",0);
+  setCell(2,6,"belt",0);
+  setCell(3,6,"furnace",0);
+  setCell(4,6,"belt",0); setCell(5,6,"belt",0); setCell(6,6,"belt",3);
+  for(let y=1;y<=5;y++) setCell(6,y,"belt",3);
+  log("お手本ラインを置いたよ。鉄鉱石が流れて、鉄になってハブへ届くはずだよ");
+  renderBoard(true); renderStatus();
 }
 
+// ---- 描画（マスは作り直さず、中身が変わったマスだけ書き換える） ----
+const cellEls = [], cellSigs = [];
 function itemDot(item){
   if(!item) return "";
   const d = ITEMS[item];
   return `<span class="item" style="background:${d.color}">${d.label}</span>`;
 }
-function renderBoard(){
-  const b = document.getElementById("board"); let html = "";
+function cellSig(x,y){
+  const c = cellAt(x,y);
+  if(isHub(x,y)) return "hub";
+  if(!c) return "patch:"+(PATCHES[key(x,y)]||"");
+  if(c.type==="belt") return "belt:"+c.dir+":"+(c.item||"");
+  const outItem = Object.keys(c.out).find(k=>c.out[k]>0) || "";
+  const prog = c.current ? Math.round((1 - c.timer / c.current.time)*4) : 0;
+  return "m:"+c.type+":"+c.dir+":"+outItem+":"+prog;
+}
+function drawCell(x,y){
+  const el = cellEls[y*W+x]; const c = cellAt(x,y); const patch = PATCHES[key(x,y)];
+  if(isHub(x,y)){ el.className = "cell hub"; el.innerHTML = "🏭"; return; }
+  let cls = "cell" + (patch ? " terrain-"+patch : ""), content = "";
+  if(c){
+    if(c.type==="belt"){ cls += " belt"; content = DIRS[c.dir][2] + itemDot(c.item); }
+    else {
+      cls += " machine";
+      const outItem = Object.keys(c.out).find(k=>c.out[k]>0);
+      const prog = c.current ? Math.round(100*(1 - c.timer / c.current.time)) : 0;
+      content = `${MACHINES[c.type].mark}<span class="dir">${DIRS[c.dir][2]}</span>` + itemDot(outItem)
+        + (c.current ? `<span class="prog" style="width:${prog}%"></span>` : "");
+    }
+  } else if(patch){ content = {ironOre:"🪨",copperOre:"🟧",coal:"⬛",sand:"🏖️",water:"💧"}[patch]; }
+  el.className = cls; el.innerHTML = content;
+}
+function buildBoard(){
+  const b = document.getElementById("board");
+  b.innerHTML = "";
   for(let y=0;y<H;y++) for(let x=0;x<W;x++){
-    const patch = PATCHES[key(x,y)]; const c = cellAt(x,y);
-    if(isHub(x,y)){ html += `<div class="cell hub" onclick="tap(${x},${y})">🏭</div>`; continue; }
-    let cls = "cell" + (patch ? " terrain-"+patch : ""), content = "";
-    if(c){
-      if(c.type==="belt"){ cls += " belt"; content = DIRS[c.dir][2] + itemDot(c.item); }
-      else {
-        cls += " machine";
-        const outItem = Object.keys(c.out).find(k=>c.out[k]>0);
-        const prog = c.current ? Math.round(100*(1 - c.timer / c.current.time)) : 0;
-        content = `${MACHINES[c.type].mark}<span class="dir">${DIRS[c.dir][2]}</span>` + itemDot(outItem)
-          + (c.current ? `<span class="prog" style="width:${prog}%"></span>` : "");
-      }
-    } else if(patch){ content = {ironOre:"🪨",copperOre:"🟧",coal:"⬛",sand:"🏖️",water:"💧"}[patch]; }
-    html += `<div class="${cls}" onclick="tap(${x},${y})">${content}</div>`;
+    const el = document.createElement("div");
+    el.dataset.x = x; el.dataset.y = y;
+    el.addEventListener("pointerdown", (e)=>{ e.preventDefault(); painting = (tool==="belt"||tool==="erase"); lastPaint = {x,y}; placeAt(x,y); });
+    el.addEventListener("pointerenter", ()=>{ paintTo(x,y); });
+    b.appendChild(el); cellEls.push(el); cellSigs.push("");
+    drawCell(x,y); cellSigs[y*W+x] = cellSig(x,y);
   }
-  b.innerHTML = html;
+  document.addEventListener("pointerup", ()=>{ painting = false; lastPaint = null; });
+}
+function renderBoard(force){
+  for(let y=0;y<H;y++) for(let x=0;x<W;x++){
+    const s = cellSig(x,y);
+    if(force || s !== cellSigs[y*W+x]){ drawCell(x,y); cellSigs[y*W+x] = s; }
+  }
 }
 function renderPalette(){
   document.getElementById("palette").innerHTML = TOOLS.map(t=>{
@@ -188,23 +242,32 @@ function renderPalette(){
     const d = MACHINES[t]; const locked = d.unlock > S.tier;
     return `<button class="${tool===t?"selected":""} ${locked?"locked":""}" onclick="pick('${t}')">${locked?"🔒":""} ${d.name}</button>`;
   }).join("");
-  const rec = TOOLS.filter(t=>MACHINES[t] && MACHINES[t].recipes && MACHINES[t].unlock<=S.tier)
-    .map(t=>`<div><strong>${MACHINES[t].name}</strong> — ${MACHINES[t].desc}</div>`).join("");
-  document.getElementById("recipes").innerHTML = rec || "まだレシピはないよ";
+  document.getElementById("recipes").innerHTML = TOOLS.filter(t=>MACHINES[t] && MACHINES[t].recipes && MACHINES[t].unlock<=S.tier)
+    .map(t=>`<div><strong>${MACHINES[t].name}</strong> — ${MACHINES[t].desc}</div>`).join("") || "まだレシピはないよ";
 }
+let lastStatusSig = "";
 function renderStatus(){
+  const sig = S.tier+"|"+(S.won?1:0)+"|"+JSON.stringify(S.delivered)+"|"+S.log[0];
   document.getElementById("tierName").textContent = TIERS[S.tier].name;
   document.getElementById("goalText").textContent = S.won ? "全クリ済み！ 🏆" : TIERS[S.tier].goalText;
-  document.getElementById("delivered").innerHTML = Object.keys(ITEMS).map(k=>
-    `<div class="res"><span>${ITEMS[k].name}</span><b>${S.delivered[k]||0}</b></div>`).join("");
-  renderLog();
+  if(sig !== lastStatusSig){
+    lastStatusSig = sig;
+    document.getElementById("delivered").innerHTML = Object.keys(ITEMS).map(k=>
+      `<div class="res"><span>${ITEMS[k].name}</span><b>${S.delivered[k]||0}</b></div>`).join("");
+    renderLog();
+  }
 }
 function renderLog(){ document.getElementById("log").innerHTML = S.log.map(x=>`<li>${x}</li>`).join(""); }
-function renderAll(){ renderBoard(); renderPalette(); renderStatus(); }
+function renderAll(){ renderBoard(true); renderPalette(); renderStatus(); }
 function pick(t){ tool = t; renderPalette(); }
 window.tap = tap; window.pick = pick;
+
 document.getElementById("rotateBtn").addEventListener("click",()=>{ dir=(dir+1)%4; document.getElementById("dirLabel").textContent = DIRS[dir][2]; });
 document.getElementById("saveBtn").addEventListener("click",()=>{ save(); log("セーブしたよ"); renderLog(); });
 document.getElementById("resetBtn").addEventListener("click",()=>{ if(confirm("最初からやり直す？")){ S=fresh(); save(); renderAll(); } });
+const sampleBtn = document.getElementById("sampleBtn"); if(sampleBtn) sampleBtn.addEventListener("click", buildSample);
+const pauseBtn = document.getElementById("pauseBtn"); if(pauseBtn) pauseBtn.addEventListener("click", ()=>{ paused=!paused; pauseBtn.textContent = paused ? "▶ 再開" : "⏸ 一時停止"; });
+const speedBtn = document.getElementById("speedBtn"); if(speedBtn) speedBtn.addEventListener("click", ()=>{ speed = speed>=4 ? 1 : speed*2; speedBtn.textContent = "速度: ×"+speed; });
 
-load(); renderAll(); setInterval(step, 450); setInterval(save, 10000);
+load(); buildBoard(); renderPalette(); renderStatus();
+setInterval(tick, 450); setInterval(save, 10000);
