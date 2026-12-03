@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Greg Factory — ベルトでつなぐ自動化ゲーム</title>
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <header>
@@ -30,8 +30,14 @@
   </section>
 
   <section class="panel">
-    <h2>工場マップ</h2>
-    <div id="board" class="board"></div>
+    <h2>工場マップ（3D）</h2>
+    <div id="board3d" class="board3d"></div>
+    <div class="manual" style="margin-top:10px">
+      <button id="camLeft">↩ カメラ左回転</button>
+      <button id="camRight">↪ カメラ右回転</button>
+      <button id="zoomIn">＋ 近づく</button>
+      <button id="zoomOut">－ 遠ざかる</button>
+    </div>
     <div class="legend">
       <span>🪨 鉄鉱石の地面</span><span>🟧 銅鉱石の地面</span><span>⬛ 石炭の地面</span>
       <span>🏖️ 砂の地面</span><span>💧 水の地面</span><span>🏭 ハブ（納品先）</span>
@@ -56,6 +62,7 @@
 </main>
 
 <footer>Greg Factory v2 — index.html / style.css / game.js の3ファイル構成。GitHub Pages でそのまま公開できます。</footer>
-<script src="game.js?v=4"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="game.js?v=5"></script>
 </body>
 </html>
